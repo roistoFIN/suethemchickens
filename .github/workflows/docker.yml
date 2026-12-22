@@ -150,6 +150,9 @@ jobs:
     if: github.ref == 'refs/heads/main'
     environment:
       name: production
+    permissions:
+      contents: read
+      packages: read
 
     steps:
       - name: Checkout repository
@@ -171,11 +174,17 @@ jobs:
           host: ${{ secrets.DEPLOY_HOST }}
           username: ${{ secrets.DEPLOY_USER }}
           key: ${{ secrets.DEPLOY_SSH_KEY }}
-          envs: GITHUB_SHA
+          envs: GITHUB_SHA,GHCR_TOKEN,GHCR_USER
           script: |
             set -e
             cd /opt/suethemchickens
             export IMAGE_TAG=${GITHUB_SHA:0:7}
+            # Log in to GHCR with this run's own short-lived token, in a throwaway config
+            # dir. A personal token stored on the box expires silently and then every
+            # deploy fails with "error from registry: denied".
+            export DOCKER_CONFIG=$(mktemp -d)
+            trap 'rm -rf "$DOCKER_CONFIG"' EXIT
+            echo "$GHCR_TOKEN" | docker login ghcr.io -u "$GHCR_USER" --password-stdin
             docker compose -f docker-compose.prod.yml pull
             docker compose -f docker-compose.prod.yml run --rm server npx prisma migrate deploy --schema=server/prisma/schema.prisma
             docker compose -f docker-compose.prod.yml run --rm server npx tsx server/prisma/seed.ts
@@ -183,3 +192,5 @@ jobs:
             docker image prune -f
         env:
           GITHUB_SHA: ${{ github.sha }}
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GHCR_USER: ${{ github.actor }}
