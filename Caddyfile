@@ -64,9 +64,23 @@ suethemchickens.online, www.suethemchickens.online {
 # the server (.github/workflows/docker.yml), so a block added only on the box
 # is wiped by the next deploy.
 
+# Access log for the other apps: one file per app, same volume and same retention as
+# the suethemchickens log above. Usage: import app_log <name>
+(app_log) {
+	log {
+		output file /var/log/caddy/{args[0]}.log {
+			roll_size 10MiB
+			roll_keep 5
+			roll_keep_for 720h
+		}
+		format json
+	}
+}
+
 # Blow Em Up (deployed separately, from /opt/blowemup).
 blowemup.suethemchickens.online {
 	encode gzip zstd
+	import app_log blowemup
 
 	@ws path /ws
 	handle @ws {
@@ -86,12 +100,14 @@ blowemup.suethemchickens.online {
 # Human Resources (static game, from /opt/human-resources).
 human-resources.204.168.187.107.sslip.io {
 	encode gzip zstd
+	import app_log human-resources
 	reverse_proxy human-resources:80
 }
 
 # Lippo (static game, from /opt/lippo).
 lippo.suethemchickens.online {
 	encode gzip zstd
+	import app_log lippo
 	header Cache-Control no-cache
 	reverse_proxy lippo:80
 }

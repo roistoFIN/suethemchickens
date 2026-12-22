@@ -188,7 +188,12 @@ jobs:
             docker compose -f docker-compose.prod.yml pull
             docker compose -f docker-compose.prod.yml run --rm server npx prisma migrate deploy --schema=server/prisma/schema.prisma
             docker compose -f docker-compose.prod.yml run --rm server npx tsx server/prisma/seed.ts
+            # A broken Caddyfile takes every site on the box down, so stop here if it is invalid.
+            docker compose -f docker-compose.prod.yml run --rm --no-deps caddy caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
             docker compose -f docker-compose.prod.yml up -d
+            # `up -d` leaves caddy running when only the Caddyfile changed, and the bind mount
+            # still points at the old file. Recreate it so the new config is actually used.
+            docker compose -f docker-compose.prod.yml up -d --force-recreate --no-deps caddy
             docker image prune -f
         env:
           GITHUB_SHA: ${{ github.sha }}
