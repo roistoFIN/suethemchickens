@@ -88,6 +88,16 @@ services:
     depends_on:
       - server
       - client
+    # `web` is shared with the other apps on this box (see the end of Caddyfile).
+    # Without it here, recreating this container on a deploy drops the manual
+    # `docker network connect web stc-caddy` and those sites start returning 502.
+    networks:
+      - default
+      - web
+
+networks:
+  web:
+    external: true
 
 volumes:
   postgres_data:

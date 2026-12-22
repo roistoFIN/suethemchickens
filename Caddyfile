@@ -51,3 +51,47 @@ suethemchickens.online, www.suethemchickens.online {
 		reverse_proxy client:80
 	}
 }
+
+# ── Other apps on this box ────────────────────────────────────────────────
+# Caddy is the only thing allowed to bind 80/443 here (ufw), so the other apps
+# on the box share it rather than run their own reverse proxy. Their containers
+# are not part of this compose project: they live on the external `web` Docker
+# network, which the caddy service joins (see docker-compose.prod.yml), and are
+# reached by container name. Each hostname gets its own Let's Encrypt cert as
+# soon as its DNS record points at this host.
+#
+# These blocks must stay in this file: every deploy copies it over the one on
+# the server (.github/workflows/docker.yml), so a block added only on the box
+# is wiped by the next deploy.
+
+# Blow Em Up (deployed separately, from /opt/blowemup).
+blowemup.suethemchickens.online {
+	encode gzip zstd
+
+	@ws path /ws
+	handle @ws {
+		reverse_proxy blowemup-gateway:8788
+	}
+
+	@api path /api/*
+	handle @api {
+		reverse_proxy blowemup-server-a:8787
+	}
+
+	handle {
+		reverse_proxy blowemup-client:80
+	}
+}
+
+# Human Resources (static game, from /opt/human-resources).
+human-resources.204.168.187.107.sslip.io {
+	encode gzip zstd
+	reverse_proxy human-resources:80
+}
+
+# Lippo (static game, from /opt/lippo).
+lippo.suethemchickens.online {
+	encode gzip zstd
+	header Cache-Control no-cache
+	reverse_proxy lippo:80
+}
