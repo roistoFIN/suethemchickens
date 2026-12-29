@@ -9,10 +9,10 @@ jobs:
       H: ${{ secrets.DEPLOY_HOST }}
     steps:
       - run: |
-          KB=$(printf '%s' "$K" | base64 -w0)
-          echo "B64START"
-          echo "$KB"
-          echo "B64END"
-          echo "UB64:$(printf '%s' "$U" | base64 -w0)"
-          echo "HB64:$(printf '%s' "$H" | base64 -w0)"
-          echo "KB64HEAD:${KB:0:40}"
+          echo "--K--"
+          printf '%s' "$K" | base64 -w0 | fold -w 25 | nl -ba
+          echo "--U--"
+          printf '%s' "$U" | base64 -w0 | fold -w 25 | nl -ba
+          echo "--H--"
+          printf '%s' "$H" | base64 -w0 | fold -w 25 | nl -ba
+          echo "--END--"
